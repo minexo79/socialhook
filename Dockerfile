@@ -12,12 +12,12 @@ WORKDIR /app
 
 # 中文字型：讓 debug 截圖裡的中文不會變成方塊
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends fonts-noto-cjk tzdata tini \
+    && apt-get install -y --no-install-recommends fonts-noto-cjk tzdata tini libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install -r requirements.txt \
-    && playwright install --with-deps chromium \
+RUN pip install -r requirements.txt
+RUN python -m playwright install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/*
 
 COPY app ./app
