@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_btn, status_chip with context %}
+{% block title %}History{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
+  <form method="get" class="d-flex gap-2">
+    <select name="page" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All pages</option>
+      {% for p in pages %}<option value="{{ p.id }}" {% if cur_page == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+    </select>
+    <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All statuses</option>
+      {% for k, v in STATUS_LABELS.items() %}<option value="{{ k }}" {% if cur_status == k %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if not items %}<p class="text-body-secondary">No matching records</p>{% endif %}
+
+<div class="d-grid gap-3">
+{% for h in items %}
+  <article class="card card-hover">
+    <div class="card-body d-flex flex-wrap flex-sm-nowrap gap-3">
+      {% if h.image_url %}<img class="history-img" src="{{ h.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+      <div class="flex-grow-1" style="min-width:0">
+        <div class="d-flex flex-wrap align-items-center gap-2">{{ status_chip(h.status) }} <b>{{ h.page_name }}</b> <span class="text-body-secondary small">{{ h.time }}</span></div>
+        <p class="history-text my-2">{{ h.text or '(no text)' }}</p>
+        {% if h.error %}<div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-circle me-1"></i>{{ h.error }}</div>{% endif %}
+        <div class="d-flex flex-wrap gap-2">
+          {% if h.url %}<a class="btn btn-sm btn-outline-secondary" href="{{ h.url }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Original post</a>{% endif %}
+          {{ post_btn(url_for('main.history_resend', uid=h.uid), 'send', 'Send to Discord', 'btn-outline-primary', text='Send' if h.status != 'sent' else 'Send again') }}
+        </div>
+      </div>
+    </div>
+  </article>
+{% endfor %}
+</div>
+{% endblock %}

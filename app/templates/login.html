@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block auth_content %}
+<div class="login-box">
+  <div class="card card-outline card-primary">
+    <div class="card-header text-center"><span class="h1">SocialHook</span></div>
+    <div class="card-body login-card-body">
+      <p class="login-box-msg">Facebook page posts → Discord</p>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="input-group mb-3">
+          <input class="form-control" id="username" name="username" placeholder="Username" autocomplete="username" required autofocus>
+          <span class="input-group-text"><i class="bi bi-person"></i></span>
+        </div>
+        <div class="input-group mb-3">
+          <input class="form-control" id="password" name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+          <span class="input-group-text"><i class="bi bi-lock"></i></span>
+        </div>
+        <button class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right me-1"></i>Log in</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_btn, page_health with context %}
+{% block title %}Facebook pages{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+  <button class="btn btn-primary" onclick="openPageDialog()"><i class="bi bi-plus-lg me-1"></i>Add page</button>
+</div>
+
+{% if not pages %}
+<div class="card"><div class="card-body">
+  <h2 class="h5">No pages yet</h2>
+  <p class="mb-0 text-body-secondary">Click "Add page", then paste a public Facebook page URL and a Discord webhook URL to get started.</p>
+</div></div>
+{% endif %}
+
+<div class="d-grid gap-3">
+{% for p in pages %}{% set st = states[p.id] %}
+  <article class="card card-hover {% if not p.enabled %}page-off{% endif %}">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-start gap-3">
+        <div style="min-width:0">
+          <h2 class="h5 mb-0">{{ p.name }}</h2>
+          <a class="small truncate d-block" href="{{ p.url }}" target="_blank" rel="noopener">{{ p.url }}</a>
+        </div>
+        {{ page_health(p, st) }}
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 my-2">
+        <span class="badge text-bg-light border"><i class="bi bi-stopwatch me-1"></i>every {{ p.interval_minutes }} min</span>
+        <span class="badge text-bg-light border"><i class="bi bi-link-45deg me-1"></i>{{ p.webhooks|length }} webhook(s)</span>
+        {% if p.include_keywords %}<span class="badge text-bg-light border" title="{{ p.include_keywords|join(', ') }}"><i class="bi bi-funnel me-1"></i>{{ p.include_keywords|length }} include keyword(s)</span>{% endif %}
+        {% if p.exclude_keywords %}<span class="badge text-bg-light border" title="{{ p.exclude_keywords|join(', ') }}"><i class="bi bi-slash-circle me-1"></i>{{ p.exclude_keywords|length }} exclude keyword(s)</span>{% endif %}
+        {% if p.mention %}<span class="badge text-bg-light border"><i class="bi bi-at me-1"></i>{{ p.mention }}</span>{% endif %}
+      </div>
+
+      <p class="text-body-secondary small mb-2">
+        Last run: {{ st.last_run_at or '—' }} · Last success: {{ st.last_success_at or '—' }} · Parsed: {{ st.last_count }} · Seen: {{ st.seen|length }}
+      </p>
+      {% if st.last_error %}<div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-circle me-1"></i>{{ st.last_error }}</div>{% endif %}
+
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-sm btn-primary" onclick='openPageDialog({{ p|tojson }})'><i class="bi bi-pencil me-1"></i>Edit</button>
+        {{ post_btn(url_for('main.page_run', pid=p.id), 'play-fill', 'Scrape now', 'btn-outline-secondary', text='Scrape now') }}
+        {{ post_btn(url_for('main.page_toggle', pid=p.id), 'pause-fill' if p.enabled else 'play-circle', 'Disable' if p.enabled else 'Enable') }}
+        <button class="btn btn-sm btn-outline-secondary" title="Last screenshot" onclick="showShot('{{ url_for('main.page_screenshot', pid=p.id) }}')"><i class="bi bi-image"></i></button>
+        {{ post_btn(url_for('main.page_reset', pid=p.id), 'arrow-counterclockwise', 'Reset seen posts', confirm='After a reset, the next run records the current posts as existing (nothing is sent). Continue?') }}
+        {{ post_btn(url_for('main.page_delete', pid=p.id), 'trash', 'Delete', 'btn-outline-danger', confirm='Delete "' ~ p.name ~ '"?') }}
+      </div>
+    </div>
+  </article>
+{% endfor %}
+</div>
+{% endblock %}
+
+{% block dialogs %}
+<div class="modal fade" id="page-dialog" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <form class="modal-content" method="post" action="{{ url_for('main.page_save') }}" id="page-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="id">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="page-dialog-title">Add page</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Facebook page URL *</label>
+          <input class="form-control" name="url" placeholder="https://www.facebook.com/yourpage" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Discord webhook URL(s) * (one per line)</label>
+          <textarea class="form-control mono" name="webhooks" rows="3" placeholder="https://discord.com/api/webhooks/123456/xxxx"></textarea>
+          <button type="button" class="btn btn-link btn-sm px-0" onclick="testWebhooks()"><i class="bi bi-send me-1"></i>Send test message</button>
+        </div>
+        <div class="form-check form-switch mb-3">
+          <input class="form-check-input" type="checkbox" role="switch" name="enabled" id="f-enabled" checked>
+          <label class="form-check-label" for="f-enabled">Enabled</label>
+        </div>
+
+        <details class="adv border-top pt-2 mb-3">
+          <summary>Advanced options</summary>
+          <div class="row g-3 mt-1">
+            <div class="col-12">
+              <label class="form-label">Display name</label>
+              <input class="form-control" name="name" placeholder="Defaults to the last part of the URL">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Check interval (minutes)</label>
+              <input class="form-control" name="interval_minutes" type="number" min="1" value="{{ default_interval }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Max posts to parse per run</label>
+              <input class="form-control" name="max_posts" type="number" min="1" max="50" value="10">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Include keywords <span class="text-body-secondary small">(send only if any matches; one per line; prefix <code>re:</code> for regex)</span></label>
+              <textarea class="form-control" name="include_keywords" rows="3" placeholder="Empty = send everything"></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Exclude keywords <span class="text-body-secondary small">(skip if any matches)</span></label>
+              <textarea class="form-control" name="exclude_keywords" rows="3"></textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Mention to include in the message (optional)</label>
+              <input class="form-control" name="mention" placeholder="@everyone or <@&roleID>">
+            </div>
+            <div class="col-12">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="notify_existing" id="f-notify">
+                <label class="form-check-label" for="f-notify">Also send posts that already exist on the first run (by default they are only recorded, to avoid spam)</label>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <button type="button" class="btn btn-outline-secondary" onclick="previewPage()"><i class="bi bi-eye me-1"></i>Preview scrape</button>
+        <div id="preview" class="mt-2"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal fade" id="shot-dialog" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5">Last scrape screenshot</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <img id="shot-img" class="modal-img" alt="Screenshot">
+        <p id="shot-empty" class="text-body-secondary" hidden>No screenshot yet (available after the first run)</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pages.js') }}"></script>
+{% endblock %}

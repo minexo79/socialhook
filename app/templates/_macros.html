@@ -1,0 +1,23 @@
+{% macro post_btn(action, icon, title, cls='btn-outline-secondary', confirm=None, text=None) -%}
+<form method="post" action="{{ action }}" class="d-inline" {% if confirm %}onsubmit="return confirm({{ confirm|tojson|forceescape }})"{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-sm {{ cls }}" title="{{ title }}"><i class="bi bi-{{ icon }}"></i>{% if text %} {{ text }}{% endif %}</button>
+</form>
+{%- endmacro %}
+
+{% macro status_chip(status) -%}
+{% set info = STATUS_LABELS.get(status, (status, 'question-circle', 'secondary')) %}
+<span class="badge text-bg-{{ info[2] }}"><i class="bi bi-{{ info[1] }} me-1"></i>{{ info[0] }}</span>
+{%- endmacro %}
+
+{% macro page_health(page, st) -%}
+{% if not page.enabled %}
+  <span class="badge text-bg-secondary"><i class="bi bi-pause-circle me-1"></i>Disabled</span>
+{% elif st.last_error %}
+  <span class="badge text-bg-danger" title="{{ st.last_error }}"><i class="bi bi-exclamation-circle me-1"></i>Error</span>
+{% elif st.last_success_at %}
+  <span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>OK</span>
+{% else %}
+  <span class="badge text-bg-info"><i class="bi bi-hourglass-split me-1"></i>Waiting for first run</span>
+{% endif %}
+{%- endmacro %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Log{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end align-items-center mb-3">
+  <div class="form-check"><input type="checkbox" class="form-check-input" id="autoscroll" checked><label class="form-check-label" for="autoscroll">Auto-scroll</label></div>
+</div>
+<div class="card"><pre id="log" class="log"></pre></div>
+{% endblock %}
+{% block scripts %}
+<script>
+// Flow: poll /api/logs?since=<last seq> every 3 s, append new lines, optionally scroll to the bottom.
+let since = 0;
+const box = document.getElementById('log');
+async function poll() {
+  try {
+    const r = await fetch('/api/logs?since=' + since);
+    if (r.ok) {
+      const rows = await r.json();
+      for (const x of rows) {
+        const line = document.createElement('div');
+        line.className = 'log__line--' + x.level.toLowerCase();
+        line.textContent = `${x.time} [${x.level}] ${x.name.replace('socialhook.', '')}: ${x.message}`;
+        box.appendChild(line);
+        since = x.seq;
+      }
+      if (rows.length && document.getElementById('autoscroll').checked) box.scrollTop = box.scrollHeight;
+    }
+  } catch (e) {}
+  setTimeout(poll, 3000);
+}
+poll();
+</script>
+{% endblock %}

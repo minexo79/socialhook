@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}SocialHook{% endblock %} · SocialHook</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@4.10.5/dist/css/adminlte.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script>
+    // Apply the saved theme before first paint (no flash)
+    try { var t = localStorage.getItem('socialhook-theme'); if (t) document.documentElement.setAttribute('data-bs-theme', t); } catch (e) {}
+    window.THEME_COLOR = {{ theme_color|tojson }};
+  </script>
+</head>
+<body class="{% if session.get('logged_in') %}layout-fixed sidebar-expand-lg bg-body-tertiary{% else %}login-page bg-body-secondary{% endif %}">
+{% if session.get('logged_in') %}
+  {% set ep = request.endpoint %}
+  {% set nav = [
+    ('main.dashboard', 'speedometer2', 'Dashboard'),
+    ('main.pages', 'flag', 'Pages'),
+    ('main.history', 'clock-history', 'History'),
+    ('main.settings', 'gear', 'Settings'),
+    ('main.logs', 'terminal', 'Log'),
+  ] %}
+<div class="app-wrapper">
+  <nav class="app-header navbar navbar-expand bg-body">
+    <div class="container-fluid">
+      <ul class="navbar-nav">
+        <li class="nav-item"><a class="nav-link" data-lte-toggle="sidebar" href="#" role="button" aria-label="Toggle sidebar"><i class="bi bi-list"></i></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto align-items-center gap-2">
+        <li class="nav-item text-primary small" id="run-indicator" {% if not poller_running %}hidden{% endif %}>
+          <span class="spinner-border spinner-border-sm me-1"></span><span id="run-text">Scraping</span>
+        </li>
+        <li class="nav-item">
+          <form method="post" action="{{ url_for('main.run_all') }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-secondary" title="Scrape all now"><i class="bi bi-play-fill"></i> Scrape all</button>
+          </form>
+        </li>
+        <li class="nav-item"><button class="btn btn-sm btn-outline-secondary" title="Toggle dark mode" onclick="toggleTheme()"><i class="bi bi-moon-stars"></i></button></li>
+        <li class="nav-item">
+          <form method="post" action="{{ url_for('main.logout') }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-secondary" title="Log out"><i class="bi bi-box-arrow-right"></i></button>
+          </form>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+    <div class="sidebar-brand">
+      <a href="{{ url_for('main.dashboard') }}" class="brand-link"><span class="brand-text fw-light">SocialHook</span></a>
+    </div>
+    <div class="sidebar-wrapper">
+      <nav class="mt-2">
+        <ul class="nav sidebar-menu flex-column" role="navigation" aria-label="Main navigation">
+          {% for endpoint, icon, label in nav %}
+          <li class="nav-item">
+            <a href="{{ url_for(endpoint) }}" class="nav-link{% if ep == endpoint %} active{% endif %}"{% if ep == endpoint %} aria-current="page"{% endif %}>
+              <i class="nav-icon bi bi-{{ icon }}"></i><p>{{ label }}</p>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </div>
+  </aside>
+
+  <main class="app-main page-enter">
+    <div class="app-content-header">
+      <div class="container-fluid">
+        <div class="row">
+          <div class="col-sm-6"><h3 class="mb-0">{{ self.title() }}</h3></div>
+          <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-end mb-0">
+              <li class="breadcrumb-item"><a href="{{ url_for('main.dashboard') }}">Home</a></li>
+              <li class="breadcrumb-item active" aria-current="page">{{ self.title() }}</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="app-content">
+      <div class="container-fluid">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </main>
+
+  <footer class="app-footer"><span class="text-body-secondary">SocialHook · Facebook page posts → Discord</span></footer>
+</div>
+{% else %}
+  <main class="page-enter">
+    {% block auth_content %}{% endblock %}
+  </main>
+{% endif %}
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="toast" class="toast align-items-center border-0" role="status" aria-live="polite" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body"><i class="bi bi-check-circle-fill me-2" id="toast-icon"></i><span id="toast-text"></span></div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}<script>window.__flash = {{ messages|tojson }};</script>{% endif %}
+  {% endwith %}
+
+  {% block dialogs %}{% endblock %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/admin-lte@4.10.5/dist/js/adminlte.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

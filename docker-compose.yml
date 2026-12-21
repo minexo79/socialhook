@@ -1,0 +1,13 @@
+services:
+  socialhook:
+    build: .
+    image: socialhook:latest
+    container_name: socialhook
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      - ./data:/data
+    # Chromium 需要較大的 /dev/shm，不然大頁面容易 crash
+    shm_size: "1gb"

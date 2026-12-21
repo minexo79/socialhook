@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_chip, page_health with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="row">
+  {% for icon, color, num, label in [
+    ('flag', 'primary', stats.pages, 'Pages'),
+    ('toggle-on', 'success', stats.enabled, 'Enabled'),
+    ('send-check', 'info', stats.sent, 'Recently sent'),
+    ('exclamation-triangle', 'danger' if stats.errors else 'secondary', stats.errors, 'Pages with errors')] %}
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="info-box">
+      <span class="info-box-icon text-bg-{{ color }} shadow-sm"><i class="bi bi-{{ icon }}"></i></span>
+      <div class="info-box-content"><span class="info-box-text">{{ label }}</span><span class="info-box-number">{{ num }}</span></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<p class="text-body-secondary small"><i class="bi bi-clock me-1"></i>Last check: {{ last_tick or '—' }} · Next check: {{ next_run or 'scheduler not running' }}</p>
+
+<div class="row g-3">
+  <div class="col-xl-6 mb-3">
+    <div class="card card-primary card-outline h-100">
+      <div class="card-header"><h3 class="card-title">Page status</h3></div>
+      <div class="card-body">
+        {% if pages %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Name</th><th>Status</th><th>Last success</th><th>Interval</th></tr></thead>
+            <tbody>
+            {% for p in pages %}{% set st = states[p.id] %}
+              <tr>
+                <td><a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.name }}</a></td>
+                <td>{{ page_health(p, st) }}</td>
+                <td class="text-nowrap">{{ st.last_success_at or '—' }}</td>
+                <td>{{ p.interval_minutes }} min</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-body-secondary">No pages yet.</p>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('main.pages') }}"><i class="bi bi-plus-lg me-1"></i>Add page</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-6 mb-3">
+    <div class="card card-primary card-outline h-100">
+      <div class="card-header"><h3 class="card-title">Recent activity</h3></div>
+      <div class="card-body">
+        {% if recent %}
+        <ul class="list-group list-group-flush mb-2">
+          {% for h in recent %}
+          <li class="list-group-item px-0">
+            <div class="d-flex flex-wrap align-items-center gap-2">{{ status_chip(h.status) }} <b>{{ h.page_name }}</b> <span class="text-body-secondary small">{{ h.time }}</span></div>
+            <div class="feed-text text-body-secondary mt-1">{{ h.text[:120] or '(no text)' }}</div>
+          </li>
+          {% endfor %}
+        </ul>
+        <a href="{{ url_for('main.history') }}">View all history</a>
+        {% else %}
+        <p class="text-body-secondary">No records yet</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+/* SocialHook: small additions on top of Bootstrap 5 */
+
+/* Accent color: Bootstrap's .btn-primary reads per-component variables, so map them to --bs-primary */
+.btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bs-primary) 85%, black);
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--bs-primary) 80%, black);
+  --bs-btn-active-bg: color-mix(in srgb, var(--bs-primary) 75%, black);
+  --bs-btn-active-border-color: color-mix(in srgb, var(--bs-primary) 70%, black);
+}
+.btn-outline-primary { --bs-btn-color: var(--bs-primary); --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-primary); --bs-btn-hover-border-color: var(--bs-primary); }
+.nav-pills { --bs-nav-pills-link-active-bg: var(--bs-primary); }
+.text-primary { color: var(--bs-primary) !important; }
+/* AdminLTE hardcodes #0d6efd in these variant variables, so card outlines/headers ignore --bs-primary */
+.card-primary, .text-bg-primary, .bg-primary {
+  --lte-card-variant-bg: var(--bs-primary);
+  --lte-card-variant-bg-rgb: var(--bs-primary-rgb);
+}
+.form-check-input:checked { background-color: var(--bs-primary); border-color: var(--bs-primary); }
+
+/* ---- Page transitions ---- */
+@keyframes pageIn   { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes pageOut  { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-8px); } }
+.page-enter { animation: pageIn .32s cubic-bezier(.2, .7, .2, 1) both; }
+.page-leave { animation: pageOut .16s ease-in forwards; pointer-events: none; }
+/* Stagger the cards inside a page so content cascades in */
+.page-enter .card { animation: pageIn .4s cubic-bezier(.2, .7, .2, 1) both; }
+.page-enter .card:nth-child(2) { animation-delay: .04s; }
+.page-enter .card:nth-child(3) { animation-delay: .08s; }
+.page-enter .card:nth-child(4) { animation-delay: .12s; }
+.page-enter .col:nth-child(2) .card { animation-delay: .05s; }
+.page-enter .col:nth-child(3) .card { animation-delay: .10s; }
+.page-enter .col:nth-child(4) .card { animation-delay: .15s; }
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .page-enter .card { animation: none; }
+}
+
+/* ---- Components ---- */
+.stat-num { font-size: 2rem; font-weight: 600; line-height: 1.1; color: var(--bs-primary); }
+.stat-warn .stat-num { color: var(--bs-danger); }
+.card-hover { transition: box-shadow .2s, transform .2s; }
+.card-hover:hover { box-shadow: var(--bs-box-shadow); transform: translateY(-1px); }
+.page-off { opacity: .65; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+.pre-line { white-space: pre-line; }
+
+.feed-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+
+.history-img { width: 120px; height: 120px; object-fit: cover; border-radius: .5rem; flex-shrink: 0; }
+@media (max-width: 560px) { .history-img { width: 100%; height: 180px; } }
+.history-text { white-space: pre-line; max-height: 9em; overflow: hidden; }
+
+.preview-item { display: flex; gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--bs-border-color); }
+.preview-item img { width: 88px; height: 88px; object-fit: cover; border-radius: .5rem; flex-shrink: 0; }
+.preview-text { white-space: pre-line; max-height: 6.5em; overflow: hidden; margin: .25rem 0; }
+
+.log { margin: 0; padding: 1rem; height: calc(100vh - 14rem); min-height: 16rem; overflow: auto;
+  font: .8rem/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+.log__line--warning { color: var(--bs-warning-text-emphasis); }
+.log__line--error, .log__line--critical { color: var(--bs-danger); }
+
+.sticky-actions { position: sticky; bottom: 1rem; z-index: 2; }
+.modal-img { max-width: 100%; border-radius: .5rem; }
+details.adv > summary { cursor: pointer; color: var(--bs-primary); font-weight: 500; padding: .25rem 0; }

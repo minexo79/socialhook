@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
+  <ul class="nav nav-pills">
+    <li class="nav-item"><a class="nav-link{% if mode == 'simple' %} active{% endif %}" href="{{ url_for('main.settings', mode='simple') }}">Simple</a></li>
+    <li class="nav-item"><a class="nav-link{% if mode == 'advanced' %} active{% endif %}" href="{{ url_for('main.settings', mode='advanced') }}">Advanced</a></li>
+  </ul>
+</div>
+
+{% if mode == 'simple' %}
+<form method="post" class="d-grid gap-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="mode" value="simple">
+
+  <section class="card card-primary card-outline"><div class="card-body">
+    <h2 class="h5">Facebook cookie (optional)</h2>
+    <p class="text-body-secondary small">
+      Public pages can be read without logging in, but Facebook often shows a login wall. Pasting a cookie makes scraping much more reliable.
+      Status:
+      {% if cookie_count > 0 %}<b class="text-success">{{ cookie_count }} cookie(s) saved</b>
+      {% elif cookie_count == -1 %}<b class="text-danger">invalid format</b>
+      {% else %}<b>not set</b>{% endif %}
+    </p>
+    <textarea class="form-control mono mb-2" name="fb_cookies" rows="4" placeholder='Leave empty to keep the current value. Paste a Cookie-Editor JSON array, or "c_user=...; xs=...; datr=..."'></textarea>
+    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="clear_cookies" id="clear_cookies"><label class="form-check-label" for="clear_cookies">Clear the saved cookie</label></div>
+    <p class="text-body-secondary small mb-0">Use a dedicated throwaway account, not your main one. The cookie is stored in plain text in config.json, so protect the data folder.</p>
+  </div></section>
+
+  <section class="card card-primary card-outline"><div class="card-body">
+    <h2 class="h5">Discord message</h2>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Webhook display name</label><input class="form-control" name="webhook_username" value="{{ s.webhook_username }}"></div>
+      <div class="col-md-6"><label class="form-label">Webhook avatar URL</label><input class="form-control" name="webhook_avatar_url" value="{{ s.webhook_avatar_url }}" placeholder="https://..."></div>
+      <div class="col-md-6"><label class="form-label">Embed color</label><input class="form-control form-control-color" type="color" name="embed_color" value="{{ s.embed_color }}"></div>
+      <div class="col-md-6"><label class="form-label">Default check interval for new pages (minutes)</label><input class="form-control" name="default_interval_minutes" type="number" min="1" value="{{ s.default_interval_minutes }}"></div>
+    </div>
+  </div></section>
+
+  <section class="card card-primary card-outline"><div class="card-body">
+    <h2 class="h5">Appearance</h2>
+    <label class="form-label" for="theme_color">Accent color</label>
+    <input class="form-control form-control-color" type="color" id="theme_color" name="theme_color" value="{{ s.theme_color }}" oninput="applyTheme(this.value)">
+  </div></section>
+
+  <div class="sticky-actions text-end"><button class="btn btn-primary"><i class="bi bi-save me-1"></i>Save settings</button></div>
+</form>
+
+{% else %}
+<form method="post" class="d-grid gap-3 mb-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="mode" value="advanced">
+
+  <section class="card card-primary card-outline"><div class="card-body">
+    <h2 class="h5">Browser</h2>
+    <p class="text-body-secondary small">The browser Playwright uses to open Facebook, plus its User-Agent, language and window size</p>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="browser_channel">Browser</label>
+        <select class="form-select" id="browser_channel" name="browser_channel">
+          {% for k, v in channels.items() %}<option value="{{ k }}" {% if s.browser_channel == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="browser_executable_path">Or a browser executable path <span class="text-body-secondary small">(optional, takes priority)</span></label>
+        <input class="form-control mono" id="browser_executable_path" name="browser_executable_path" value="{{ s.browser_executable_path }}" placeholder="C:\Program Files\Google\Chrome\Application\chrome.exe">
+      </div>
+      <div class="col-12">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" role="switch" name="headless" id="headless" {% if s.headless %}checked{% endif %}>
+          <label class="form-check-label" for="headless">Headless mode <span class="text-body-secondary small">(untick to see the browser window locally for debugging; must be ticked in Docker)</span></label>
+        </div>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="user_agent">User-Agent</label>
+        <textarea class="form-control mono" id="user_agent" name="user_agent" rows="3">{{ s.user_agent }}</textarea>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+          <select class="form-select form-select-sm w-auto" onchange="if(this.value){document.getElementById('user_agent').value=this.value;this.selectedIndex=0;}">
+            <option value="">Apply a common UA…</option>
+            {% for name, ua in ua_presets.items() %}<option value="{{ ua }}">{{ name }}</option>{% endfor %}
+          </select>
+          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('user_agent').value=navigator.userAgent"><i class="bi bi-laptop me-1"></i>Use my current browser's UA</button>
+        </div>
+        <div class="form-text">Use the same UA as the browser you exported the cookie from; Facebook is then less likely to ask you to re-verify.</div>
+      </div>
+      <div class="col-md-6"><label class="form-label" for="locale">Language (Accept-Language)</label><input class="form-control" id="locale" name="locale" value="{{ s.locale }}"></div>
+      <div class="col-md-6">
+        <label class="form-label">Window size (width × height)</label>
+        <div class="input-group">
+          <input class="form-control" name="viewport_width" type="number" value="{{ s.viewport_width }}">
+          <span class="input-group-text">×</span>
+          <input class="form-control" name="viewport_height" type="number" value="{{ s.viewport_height }}">
+        </div>
+      </div>
+      <div class="col-md-6"><label class="form-label">Scroll-down count per run</label><input class="form-control" name="scroll_times" type="number" min="0" max="20" value="{{ s.scroll_times }}"></div>
+      <div class="col-md-6"><label class="form-label">Page timeout (seconds)</label><input class="form-control" name="page_timeout_sec" type="number" min="10" max="180" value="{{ s.page_timeout_sec }}"></div>
+    </div>
+  </div></section>
+
+  <div class="sticky-actions text-end"><button class="btn btn-primary"><i class="bi bi-save me-1"></i>Save settings</button></div>
+</form>
+
+<section class="card card-primary card-outline"><div class="card-body">
+  <h2 class="h5">Config file (JSON)</h2>
+  <p class="text-body-secondary small">Everything is stored in <code>{{ config_path }}</code>. You can edit it by hand and click "Reload from file".</p>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <a class="btn btn-sm btn-primary" href="{{ url_for('main.settings_export') }}" data-no-transition><i class="bi bi-download me-1"></i>Export (without cookie)</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('main.settings_export', cookies=1) }}" data-no-transition><i class="bi bi-download me-1"></i>Export (with cookie)</a>
+    <form method="post" action="{{ url_for('main.settings_reload') }}" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise me-1"></i>Reload from file</button>
+    </form>
+  </div>
+  <form method="post" action="{{ url_for('main.settings_import') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2"
+        onsubmit="return confirm('Importing replaces all current pages and settings. Continue?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="file" name="file" accept=".json,application/json" class="form-control form-control-sm w-auto" required>
+    <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-upload me-1"></i>Import</button>
+  </form>
+</div></section>
+{% endif %}
+{% endblock %}

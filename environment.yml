@@ -1,0 +1,12 @@
+# miniforge / conda 本機開發環境
+#   mamba env create -f environment.yml   (或 conda env create -f environment.yml)
+#   conda activate socialhook
+#   playwright install chromium
+name: socialhook
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - -r requirements.txt
