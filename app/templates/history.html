@@ -25,7 +25,7 @@
       <div class="flex-grow-1" style="min-width:0">
         <div class="d-flex flex-wrap align-items-center gap-2">{{ status_chip(h.status) }} <b>{{ h.page_name }}</b> <span class="text-body-secondary small">{{ h.time }}</span></div>
         <p class="history-text my-2">{{ h.text or '(no text)' }}</p>
-        {% if h.error %}<div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-circle me-1"></i>{{ h.error }}</div>{% endif %}
+        {% if h.error %}<div class="alert alert-{{ 'secondary' if h.status == 'expired' else 'danger' }} py-2 small"><i class="bi bi-exclamation-circle me-1"></i>{{ h.error }}</div>{% endif %}
         <div class="d-flex flex-wrap gap-2">
           {% if h.url %}<a class="btn btn-sm btn-outline-secondary" href="{{ h.url }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Original post</a>{% endif %}
           {{ post_btn(url_for('main.history_resend', uid=h.uid), 'send', 'Send to Discord', 'btn-outline-primary', text='Send' if h.status != 'sent' else 'Send again') }}

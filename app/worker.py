@@ -15,6 +15,19 @@ from .store import Store, now_str, parse_time
 
 log = logging.getLogger("socialhook.worker")
 
+# Rounds never start exactly on time (60 s tick, other pages scraped first). Without a margin,
+# a post published right after one check could be just too old at the next one.
+AGE_MARGIN = timedelta(minutes=5)
+
+
+def expired_reason(posted_at: datetime | None, interval_minutes: int) -> str:
+    """Why this post is too old to send; "" if it is recent enough."""
+    if posted_at is None:
+        return "Post time could not be read"
+    if datetime.now() - posted_at > timedelta(minutes=interval_minutes) + AGE_MARGIN:
+        return f"Posted {posted_at:%Y-%m-%d %H:%M}, older than the check interval"
+    return ""
+
 
 def keyword_match(text: str, include: list[str], exclude: list[str]) -> bool:
     """Pass if any include keyword hits (empty = pass all); drop if any exclude keyword hits.
@@ -85,7 +98,7 @@ class Poller:
         2. Pick the pages that are due: all enabled ones if forced, otherwise those whose
            last run is older than their interval.
         3. Share one FetchContext (one browser) across all due pages.
-        4. For each page run _run_page: scrape -> drop already-seen posts -> filter -> send to Discord.
+        4. For each page run _run_page: scrape -> drop already-seen posts -> drop old posts -> filter -> send to Discord.
         """
         if not self._lock.acquire(blocking=False):
             log.info("Previous run still in progress, skipping")
@@ -170,8 +183,13 @@ class Poller:
         )
 
     def _deliver(self, page: dict, item: ScrapedPost, settings: dict) -> None:
-        """Deliver one post. Flow: keyword filter -> build Discord embed -> POST to every webhook
-        -> history entry: "filtered" / "failed" (all webhooks failed) / "sent"."""
+        """Deliver one post. Flow: age limit (the page's check interval) -> keyword filter -> build Discord embed -> POST to every webhook
+        -> history entry: "expired" / "filtered" / "failed" (all webhooks failed) / "sent"."""
+        reason = expired_reason(item.posted_at, page["interval_minutes"])
+        if reason:
+            log.info("[%s] Not sent: %s (%s)", page["name"], reason, item.url)
+            self._history(page, item, "expired", reason)
+            return
         if not keyword_match(item.text, page["include_keywords"], page["exclude_keywords"]):
             self._history(page, item, "filtered")
             return

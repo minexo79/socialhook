@@ -32,6 +32,7 @@ STATUS_LABELS = {
     "failed": ("Failed", "x-circle-fill", "danger"),
     "filtered": ("Filtered", "funnel-fill", "warning"),
     "seeded": ("Recorded", "bookmark-fill", "secondary"),
+    "expired": ("Too old", "clock-history", "secondary"),
 }
 
 

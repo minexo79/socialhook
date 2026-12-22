@@ -6,16 +6,23 @@
 scheduler tick (every 60 s)            app/worker.py  Poller.tick
   └─ pick due pages (interval elapsed, or "Scrape now")
        └─ _run_page(page)
-            ├─ scrape  → app/scrapers/playwright_fb.py  (Playwright + FB cookie → link, text, image)
+            ├─ scrape  → app/scrapers/playwright_fb.py  (Playwright + FB cookie → link, text, image, post time)
             ├─ dedupe  → drop post IDs already in state.json "seen"
             ├─ first run? → only record as "seeded" (no sending)
             └─ _deliver(post)
+                 ├─ older than the check interval (+5 min), or time unreadable → "expired"
                  ├─ keyword filter (include / exclude, re: supported) → "filtered"
                  └─ app/discord.py  build embed → POST each webhook (retry / 429 aware)
                       → history: "sent" / "failed"
 ```
 
 Web UI: `app/views.py` (routes) → `app/templates/*` (English UI). Settings 有 **Simple**（cookie、Discord 外觀、預設間隔、主題）與 **Advanced**（瀏覽器、User-Agent、視窗、逾時、設定匯入/匯出）兩個分頁。儲存：`app/store.py` → `data/config.json`（設定、粉專）與 `data/state.json`（已見貼文、紀錄）。
+
+## 單元測試
+
+```bash
+python -m unittest discover -s tests
+```
 
 ## 本機測試（miniforge）
 

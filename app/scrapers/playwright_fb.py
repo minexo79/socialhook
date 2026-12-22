@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from datetime import datetime
 from urllib.parse import urlparse
 
 from .base import (
@@ -19,6 +20,7 @@ from .base import (
     extract_post_id,
     text_hash,
 )
+from .posttime import parse_post_time
 
 log = logging.getLogger("socialhook.playwright")
 
@@ -141,12 +143,16 @@ _EXTRACT_JS = r"""
     const h = el.querySelector('h2, h3, h4');
     if (h) author = h.innerText.split('\n')[0].trim();
 
-    let timeText = '';
-    const t = el.querySelector('a[href*="/posts/"] span, a[href*="story_fbid"] span, abbr');
-    if (t) timeText = (t.getAttribute('aria-label') || t.innerText || '').trim();
+    // Candidate timestamp strings in page order; Python takes the first one it can parse.
+    // Comment links are skipped: their time is the comment's, not the post's.
+    const times = [...el.querySelectorAll('a[href], abbr')]
+      .filter(a => a.tagName === 'ABBR' || (POST_RE.test(a.href) && !/comment_id=/.test(a.href)))
+      .flatMap(a => [a.getAttribute('aria-label'), a.innerText])
+      .map(s => (s || '').trim())
+      .filter(s => s && s.length <= 40);
 
     if (!text && !permalink && imgs.length === 0) continue;
-    out.push({ permalink, text, image: imgs[0] || '', author, timeText });
+    out.push({ permalink, text, image: imgs[0] || '', author, times });
     if (out.length >= maxPosts) break;
   }
   return out;
@@ -321,6 +327,8 @@ class FacebookScraper:
             if ext_id in seen:
                 continue
             seen.add(ext_id)
+            now = datetime.now()
+            posted_at = next(filter(None, (parse_post_time(t, now) for t in item.get("times") or [])), None)
             posts.append(
                 ScrapedPost(
                     external_id=ext_id,
@@ -328,6 +336,7 @@ class FacebookScraper:
                     text=text,
                     author=item.get("author") or source.name,
                     image_url=item.get("image") or "",
+                    posted_at=posted_at,
                 )
             )
         log.info("[%s] Parsed %d posts", source.name, len(posts))
